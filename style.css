@@ -272,3 +272,6 @@ video.cam { display: block; width: 100%; height: 46vh; max-height: 420px; object
 .pill.bad { background: var(--err-t); color: #8c1d18; }
 .pill.warn { background: var(--warn-t); color: var(--warn-d); }
 .linkrow { text-align: center; margin-top: 10px; }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.avatar { overflow: hidden; }
+.itemcell { display: flex; align-items: center; gap: 10px; }
