@@ -418,8 +418,8 @@
         h = fl() + '<div class="head"><h1>วัสดุ</h1></div>' +
           '<details class="card" ' + (m.length ? "" : "open") + '><summary><strong>+ เพิ่มวัสดุใหม่</strong></summary><form id="addm" class="grid2"><label>ชื่อวัสดุ <input id="mn" maxlength="200" required></label><label>หมวดหมู่ <input id="mc" list="cats" maxlength="60" placeholder="เช่น อุปกรณ์เครือข่าย"></label><datalist id="cats">' + catList.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + '</datalist><label>จำนวนเริ่มต้น <input id="mq" type="number" min="1" max="9999" value="1"></label><label>รูปวัสดุ (ไม่บังคับ) <input id="mimg" type="file" accept="image/*"></label><div class="span2"><button class="btn primary" type="submit">เพิ่มวัสดุ</button></div></form><p class="note">ระบบสร้างรหัสบาร์โค้ด MAT-xxxx ให้อัตโนมัติ</p></details>' +
           '<form id="mf" class="filters"><input id="mq2" value="' + esc(q) + '" placeholder="ค้นหาชื่อ รหัส หมวดหมู่" maxlength="100"><button class="btn" type="submit">ค้นหา</button></form>' +
-          '<div class="tablewrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="selall" aria-label="เลือกทั้งหมด"></th><th>บาร์โค้ด</th><th colspan="2">วัสดุ</th><th>รหัส</th><th>หมวดหมู่</th><th class="num">พร้อมยืม</th><th class="num">ถูกยืม</th><th class="num">ชำรุด</th></tr></thead><tbody>' +
-          (rows.map(function (x) { return '<tr><td><input type="checkbox" class="pick" value="' + esc(x.code) + '" aria-label="เลือก ' + esc(x.name) + '"></td><td class="barsvg">' + code128svg(x.code, 50) + '</td><td class="thumbcell">' + pic(x.image, x.name) + "</td><td>" + esc(x.name) + '<div><label class="btn sm" style="margin-top:4px">' + (x.image ? "เปลี่ยนรูป" : "เพิ่มรูป") + '<input type="file" accept="image/*" data-mimg="' + esc(x.code) + '" hidden></label></div></td><td><code>' + esc(x.code) + "</code></td><td>" + esc(x.category) + '</td><td class="num">' + x.avail + "/" + x.total + '</td><td class="num">' + x.borrowed + '</td><td class="num">' + x.damaged + "</td></tr>"; }).join("") || '<tr><td colspan="9" class="note">ยังไม่มีวัสดุ</td></tr>') + "</tbody></table></div>" +
+          '<div class="tablewrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="selall" aria-label="เลือกทั้งหมด"></th><th>บาร์โค้ด</th><th colspan="2">วัสดุ</th><th>รหัส</th><th>หมวดหมู่</th><th class="num">พร้อมยืม</th><th class="num">ถูกยืม</th><th class="num">ชำรุด</th><th></th></tr></thead><tbody>' +
+          (rows.map(function (x) { return '<tr><td><input type="checkbox" class="pick" value="' + esc(x.code) + '" aria-label="เลือก ' + esc(x.name) + '"></td><td class="barsvg">' + code128svg(x.code, 50) + '</td><td class="thumbcell">' + pic(x.image, x.name) + "</td><td>" + esc(x.name) + '<div><label class="btn sm" style="margin-top:4px">' + (x.image ? "เปลี่ยนรูป" : "เพิ่มรูป") + '<input type="file" accept="image/*" data-mimg="' + esc(x.code) + '" hidden></label></div></td><td><code>' + esc(x.code) + "</code></td><td>" + esc(x.category) + '</td><td class="num">' + x.avail + "/" + x.total + '</td><td class="num">' + x.borrowed + '</td><td class="num">' + x.damaged + '</td><td><button class="btn sm" type="button" data-edit="' + esc(x.code) + '">แก้ไข/ลบ</button></td></tr>'; }).join("") || '<tr><td colspan="10" class="note">ยังไม่มีวัสดุ</td></tr>') + "</tbody></table></div>" +
           '<p><button class="btn" id="printbc" type="button">พิมพ์บาร์โค้ดที่เลือก</button></p><p class="note">ติ๊กวัสดุที่ต้องการ แล้วกดพิมพ์ เพื่อพิมพ์สติกเกอร์บาร์โค้ดไปแปะบนของ</p>';
       } else if (page === "staff") {
         var list = open.filter(function (x) { return !q || (x.student_name + " " + x.student_code + " " + x.id).toLowerCase().indexOf(q.toLowerCase()) >= 0; });
@@ -427,8 +427,8 @@
           '<form id="sf" class="filters"><input id="sq" value="' + esc(q) + '" placeholder="พิมพ์ชื่อ รหัสนักศึกษา เลขที่รายการ" maxlength="100" style="min-width:260px"><button class="btn primary" type="submit">ค้นหา</button>' + (q ? '<button class="btn" type="button" id="sclr">ล้าง</button>' : "") + "</form>" +
           (list.map(function (x) {
             return '<form class="card retf" data-loan="' + esc(x.id) + '" style="margin-bottom:14px"><div class="row" style="align-items:center;gap:12px">' + pic((sm[x.student_code] || {}).photo, x.student_name, "thumb") + '<h2>' + esc(x.student_name) + ' <span class="note">' + esc(x.student_code) + '</span></h2></div><p class="note"><code>' + esc(x.id) + "</code> ยืมเมื่อ " + esc(fmt(x.borrowed_at)) + " · กำหนดคืน " + esc(fmtDate(x.due_at)) + (isLate(x) ? ' <span class="pill bad">เกินกำหนด</span>' : "") + "</p>" +
-              '<div class="tablewrap"><table class="tbl"><thead><tr><th>ของ</th><th class="num">จำนวน</th><th>สภาพ</th></tr></thead><tbody>' +
-              (x.loan_items || []).map(function (i) { return '<tr><td class="itemcell">' + pic((mm[i.material_code] || {}).image, i.material_name) + "<span>" + esc(i.material_name) + " <code>" + esc(i.material_code) + '</code></span></td><td class="num">' + i.qty + '</td><td><select data-item="' + i.id + '"><option value="ปกติ">สภาพดี</option><option value="ชำรุด">ชำรุด</option><option value="สูญหาย">สูญหาย</option></select></td></tr>'; }).join("") +
+              '<div class="tablewrap"><table class="tbl"><thead><tr><th>ของ</th><th class="num">จำนวน</th><th>สภาพตอนคืน</th><th>หมายเหตุ (จำเป็นถ้าชำรุด/สูญหาย)</th></tr></thead><tbody>' +
+              (x.loan_items || []).map(function (i) { return '<tr><td class="itemcell">' + pic((mm[i.material_code] || {}).image, i.material_name) + "<span>" + esc(i.material_name) + " <code>" + esc(i.material_code) + '</code></span></td><td class="num">' + i.qty + '</td><td><select data-item="' + i.id + '"><option value="ปกติ">สภาพดี</option><option value="ชำรุด">ชำรุด</option><option value="สูญหาย">สูญหาย</option></select></td><td><input data-note="' + i.id + '" maxlength="200" placeholder="เช่น หน้าจอแตก"></td></tr>'; }).join("") +
               '</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn primary" type="submit">บันทึกรับคืน</button></div></form>';
           }).join("") || '<p class="note">' + (q ? "ไม่พบรายการค้างคืนที่ตรงกับคำค้น" : "ไม่มีรายการค้างคืน") + "</p>") +
           '<p class="note">ของที่เลือก "ชำรุด" จะไม่กลับไปเป็นพร้อมยืม "สูญหาย" จะถูกหักออกจากจำนวนรวม</p>';
@@ -438,7 +438,7 @@
           '<div class="tablewrap"><table class="tbl"><thead><tr><th>เลขที่</th><th>ผู้ยืม</th><th>ของที่ยืม</th><th>ยืมเมื่อ</th><th>กำหนดคืน</th><th>สถานะ</th></tr></thead><tbody>' +
           (ll.map(function (r) {
             return "<tr><td><code>" + esc(r.id) + "</code></td><td class=\"itemcell\">" + pic((sm[r.student_code] || {}).photo, r.student_name) + "<span>" + esc(r.student_name) + '<div class="note">' + esc(r.student_code) + "</div></span></td><td>" +
-              (r.loan_items || []).map(function (i) { return '<div class="itemcell">' + pic((mm[i.material_code] || {}).image, i.material_name) + "<span>" + esc(i.material_name) + " × " + i.qty + (i.condition && i.condition !== "ปกติ" ? " (" + esc(i.condition) + ")" : "") + "</span></div>"; }).join("") + (r.returned_at ? '<div class="note" style="margin-top:6px"><strong>คืน ' + esc(fmt(r.returned_at)) + "</strong></div>" : "") +
+              (r.loan_items || []).map(function (i) { return '<div class="itemcell">' + pic((mm[i.material_code] || {}).image, i.material_name) + "<span>" + esc(i.material_name) + " × " + i.qty + (i.condition && i.condition !== "ปกติ" ? " (" + esc(i.condition) + ")" : "") + (i.return_note ? '<div class="note">' + esc(i.return_note) + "</div>" : "") + "</span></div>"; }).join("") + (r.returned_at ? '<div class="note" style="margin-top:6px"><strong>คืน ' + esc(fmt(r.returned_at)) + "</strong></div>" : "") +
               "</td><td>" + esc(fmt(r.borrowed_at)) + "</td><td>" + esc(fmtDate(r.due_at)) + (isLate(r) ? ' <span class="pill bad">เกินกำหนด</span>' : "") + '</td><td><span class="pill ' + (r.status === "open" ? "info" : "ok") + '">' + (r.status === "open" ? "กำลังยืม" : "คืนครบแล้ว") + "</span></td></tr>";
           }).join("") || '<tr><td colspan="6" class="note">ยังไม่มีรายการยืม</td></tr>') + '</tbody></table></div><p class="note">แสดง 300 รายการล่าสุด</p>';
       } else if (page === "users") {
@@ -451,6 +451,16 @@
       P.innerHTML = h; bind();
     }
 
+    function editForm(code) {
+      var x = data.mats.filter(function (y) { return y.code === code; })[0], min = x.borrowed + x.damaged;
+      P.innerHTML = '<div class="card"><h2>แก้ไขวัสดุ <code>' + esc(code) + '</code></h2><form id="ef" class="grid2"><label>ชื่อวัสดุ <input id="en" maxlength="200" required value="' + esc(x.name) + '"></label><label>หมวดหมู่ <input id="ec" maxlength="60" value="' + esc(x.category) + '"></label>' +
+        '<label>จำนวนรวม (ไม่ต่ำกว่า ' + min + ' = ยืมอยู่ ' + x.borrowed + ' + ชำรุด ' + x.damaged + ') <input id="et" type="number" min="' + min + '" max="100000" value="' + x.total + '"></label>' +
+        '<div class="span2 row"><button class="btn primary" type="submit">บันทึก</button><button class="btn" type="button" id="ecancel">ยกเลิก</button><button class="btn" type="button" id="edel" style="margin-left:auto;color:#b3261e">ลบวัสดุนี้</button></div></form>' +
+        '<p class="note">ซื้อของเพิ่ม: เพิ่มจำนวนรวมได้เลย ของที่ว่างจะเพิ่มตาม · ลบได้เฉพาะวัสดุที่ไม่เคยถูกยืม ถ้าเคยยืมแล้วให้แก้จำนวนรวมเป็น 0 แทน (เก็บประวัติไว้)</p></div>';
+      $("ecancel").onclick = draw;
+      $("ef").onsubmit = function (e) { e.preventDefault(); run(rpc("admin_update_material", { p_code: code, p_name: $("en").value, p_category: $("ec").value, p_total: +$("et").value }, true), "แก้ไขวัสดุแล้ว"); };
+      $("edel").onclick = function () { if (confirm("ลบ “" + x.name + "” ออกจากระบบ? ย้อนกลับไม่ได้")) run(rpc("admin_delete_material", { p_code: code }, true), "ลบวัสดุแล้ว"); };
+    }
     function bind() {
       var f;
       if ((f = $("addm"))) f.onsubmit = function (e) {
@@ -475,11 +485,14 @@
         w.document.write('<!doctype html><meta charset="utf-8"><title>พิมพ์บาร์โค้ด</title><style>body{margin:12mm;font-family:Tahoma,sans-serif}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.lb{border:1px dashed #999;padding:3mm;text-align:center;break-inside:avoid}.lb svg{width:100%;height:16mm}.lb b{display:block;font-size:12pt}.lb span{font-size:9pt;color:#333}</style><div class="g">' + cells + "</div><script>setTimeout(function(){print()},300)<\/script>");
         w.document.close();
       };
+      each("[data-edit]", function (b) { b.onclick = function () { editForm(b.dataset.edit); }; });
       each("[data-reset]", function (b) { b.onclick = function () { if (!confirm("รีเซ็ต PIN ของ " + b.dataset.reset + " ? นักศึกษาจะต้องตั้ง PIN ใหม่")) return; students = null; run(rpc("admin_reset_pin", { p_code: b.dataset.reset }, true), "รีเซ็ต PIN แล้ว"); }; });
       each(".retf", function (form) {
         form.onsubmit = function (e) {
           e.preventDefault();
-          var id = form.dataset.loan, conds = []; each("select[data-item]", function (s) { conds.push({ id: +s.dataset.item, condition: s.value }); }, form);
+          var id = form.dataset.loan, conds = []; var missing = false;
+          each("select[data-item]", function (s) { var nt = form.querySelector('input[data-note="' + s.dataset.item + '"]').value.trim(); if (s.value !== "ปกติ" && !nt) missing = true; conds.push({ id: +s.dataset.item, condition: s.value, note: nt }); }, form);
+          if (missing) { alert("ถ้าเลือกชำรุดหรือสูญหาย ต้องใส่หมายเหตุด้วย"); return; }
           var bad = conds.filter(function (c) { return c.condition !== "ปกติ"; }).length;
           if (bad && !confirm("มี " + bad + " รายการที่ไม่ใช่สภาพดี ยืนยันบันทึก?")) return;
           run(rpc("admin_return", { p_loan: id, p_conditions: conds }, true), "บันทึกรับคืน " + id + " แล้ว");
