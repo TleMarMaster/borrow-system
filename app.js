@@ -35,6 +35,57 @@
       img.src = url;
     });
   }
+  // ตัวครอบรูป: ลากเพื่อเลื่อน ซูม หมุน แล้วตัดเป็นสี่เหลี่ยมจัตุรัส (รูปหน้าแสดงเป็นวงกลม)
+  function crop(file, out, round) {
+    return new Promise(function (resolve, reject) {
+      var VW = Math.min(320, window.innerWidth - 56), img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("อ่านรูปไม่ได้ ลองรูปอื่น")); };
+      img.onload = function () {
+        var iw = img.naturalWidth, ih = img.naturalHeight, base = VW / Math.min(iw, ih), zoom = 1, ox = 0, oy = 0, ang = 0;
+        var ov = document.createElement("div");
+        ov.className = "crop-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "ตัดรูป");
+        ov.innerHTML = '<div class="crop-box"><h2>จัดรูปให้พอดีกรอบ</h2><p class="note">ลากรูปเพื่อเลื่อน · เลื่อนแถบเพื่อซูม/หมุน</p>' +
+          '<div class="crop-view' + (round ? " round" : "") + '" style="width:' + VW + "px;height:" + VW + 'px"><canvas width="' + VW + '" height="' + VW + '"></canvas></div>' +
+          '<label class="crop-l">ซูม<input type="range" id="cz" min="0.3" max="4" step="0.01" value="1"></label>' +
+          '<label class="crop-l">หมุน<input type="range" id="ca" min="-180" max="180" step="1" value="0"></label>' +
+          '<div class="row" style="justify-content:center"><button type="button" class="btn sm" id="cl">↺ 90°</button><button type="button" class="btn sm" id="cr">↻ 90°</button><button type="button" class="btn sm" id="cf">กลับด้าน</button><button type="button" class="btn sm" id="c0">รีเซ็ต</button></div>' +
+          '<div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="cx">ยกเลิก</button><button type="button" class="btn primary" id="co">ใช้รูปนี้</button></div></div>';
+        document.body.appendChild(ov);
+        var cv = ov.querySelector("canvas"), flip = 1;
+        function paint(c, size) {
+          var k = size / VW, x = c.getContext("2d");
+          x.fillStyle = "#fff"; x.fillRect(0, 0, size, size);
+          x.save(); x.translate(size / 2 + ox * k, size / 2 + oy * k); x.rotate(ang * Math.PI / 180); x.scale(base * zoom * k * flip, base * zoom * k);
+          x.drawImage(img, -iw / 2, -ih / 2); x.restore();
+        }
+        function draw() { paint(cv, VW); }
+        function done(v, err) { document.removeEventListener("keydown", key); ov.remove(); URL.revokeObjectURL(url); err ? reject(err) : resolve(v); }
+        function key(e) { if (e.key === "Escape") done(null, new Error("")); }
+        document.addEventListener("keydown", key);
+        var drag = null;
+        cv.style.touchAction = "none";
+        cv.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, ox: ox, oy: oy }; cv.setPointerCapture(e.pointerId); });
+        cv.addEventListener("pointermove", function (e) { if (!drag) return; ox = drag.ox + e.clientX - drag.x; oy = drag.oy + e.clientY - drag.y; draw(); });
+        cv.addEventListener("pointerup", function () { drag = null; });
+        cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom = Math.max(0.3, Math.min(4, zoom * (e.deltaY < 0 ? 1.06 : 0.94))); ov.querySelector("#cz").value = zoom; draw(); }, { passive: false });
+        ov.querySelector("#cz").oninput = function () { zoom = +this.value; draw(); };
+        ov.querySelector("#ca").oninput = function () { ang = +this.value; draw(); };
+        function setAng(a) { ang = ((a + 540) % 360) - 180; ov.querySelector("#ca").value = ang; draw(); }
+        ov.querySelector("#cl").onclick = function () { setAng(ang - 90); };
+        ov.querySelector("#cr").onclick = function () { setAng(ang + 90); };
+        ov.querySelector("#cf").onclick = function () { flip = -flip; draw(); };
+        ov.querySelector("#c0").onclick = function () { zoom = 1; ox = oy = 0; flip = 1; ov.querySelector("#cz").value = 1; setAng(0); };
+        ov.querySelector("#cx").onclick = function () { done(null, new Error("")); };
+        ov.querySelector("#co").onclick = function () {
+          var c = document.createElement("canvas"); c.width = c.height = out; paint(c, out);
+          var d = c.toDataURL("image/jpeg", 0.82); if (d.length > 190000) d = c.toDataURL("image/jpeg", 0.6);
+          d.length > 190000 ? done(null, new Error("รูปใหญ่เกินไป")) : done(d);
+        };
+        draw();
+      };
+      img.src = url;
+    });
+  }
   function pic(src, name, cls) { // รูปจริง หรือวงกลม/ช่องตัวอักษรแรกถ้าไม่มีรูป
     return src ? '<img class="' + (cls || "thumb") + '" src="' + esc(src) + '" alt="">' : '<span class="ph ' + (cls || "thumb") + '" aria-hidden="true">' + esc((name || "?").charAt(0)) + "</span>";
   }
@@ -122,13 +173,13 @@
       '<form class="panel pinbox" id="form-new" autocomplete="off"><h2>กรอกข้อมูลของคุณ</h2>' +
       '<label for="new-name">ชื่อ-นามสกุล</label><input id="new-name" type="text" maxlength="80" autocomplete="name" required>' +
       '<label for="new-group">ห้อง/กลุ่ม (ถ้ามี)</label><input id="new-group" type="text" maxlength="30">' +
-      '<label>รูปของคุณ (ไม่บังคับ แต่ช่วยให้ผู้ดูแลจำได้)</label><div class="row" style="align-items:center"><span id="new-prev" class="avatar lg" aria-hidden="true">?</span><label class="btn">ถ่ายรูป/เลือกรูป<input id="new-photo" type="file" accept="image/*" capture="user" hidden></label></div>' +
+      '<label>รูปของคุณ (ไม่บังคับ แต่ช่วยให้ผู้ดูแลจำได้)</label><div class="row" style="align-items:center"><span id="new-prev" class="avatar lg" aria-hidden="true">?</span><label class="btn">ถ่ายรูป<input data-newphoto type="file" accept="image/*" capture="user" hidden></label><label class="btn">เลือกจากเครื่อง<input data-newphoto type="file" accept="image/*" hidden></label></div>' +
       '<label for="new-pin">ตั้ง PIN (ตัวเลข 4–8 หลัก)</label><input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" class="pin-field" placeholder="••••">' +
       '<label for="new-pin2">ใส่ PIN อีกครั้ง</label><input id="new-pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" class="pin-field" placeholder="••••">' +
       '<button class="btn primary big wide" type="submit">สมัครและเริ่มยืม</button><p class="note center">รหัสนักศึกษาใช้ค่าจากบาร์โค้ดบนบัตรที่สแกน แก้ไม่ได้ เจ้าหน้าที่ดู PIN ของคุณไม่ได้</p></form></section>' +
 
       '<section id="view-cart" hidden><div class="who-card"><div class="avatar lg" id="who-av" aria-hidden="true"></div><div><strong id="who-name"></strong><div class="note" id="who-sub"></div></div><button type="button" class="btn" id="btn-cancel">ไม่ใช่ฉัน</button></div>' +
-      '<p id="selfie-row" hidden><label class="btn sm">เพิ่มรูปของฉัน<input type="file" accept="image/*" capture="user" id="my-photo" hidden></label></p>' +
+      '<p id="selfie-row" hidden><label class="btn sm">ถ่ายรูปของฉัน<input data-myphoto type="file" accept="image/*" capture="user" hidden></label> <label class="btn sm">เลือกรูปจากเครื่อง<input data-myphoto type="file" accept="image/*" hidden></label></p>' +
       '<div class="panel"><h2>สแกนของที่จะยืม</h2><p class="note">สแกนซ้ำเพื่อเพิ่มจำนวน</p>' +
       '<div class="vf" id="vf-item" hidden><video class="cam" id="cam-item" playsinline muted></video><div class="vf-frame"><i></i></div><p class="vf-hint">เล็งบาร์โค้ดที่ติดบนของ</p></div>' +
       '<button type="button" class="btn primary big camera-btn" data-camera>เปิดกล้องสแกนของ</button>' +
@@ -304,14 +355,14 @@
       var name = $("new-name").value, grp = $("new-group").value; $("new-pin").value = ""; $("new-pin2").value = "";
       submit(function () { return rpc("rpc_register", { p_code: st.pre.code, p_name: name, p_group: grp, p_pin: a, p_photo: newPhoto }); });
     });
-    $("new-photo").addEventListener("change", function () {
+    each("[data-newphoto]", function (inp) { inp.addEventListener("change", function () {
       var f = this.files && this.files[0]; this.value = ""; if (!f) return;
-      shrink(f, 360, 0.8).then(function (d) { newPhoto = d; $("new-prev").innerHTML = '<img src="' + d + '" alt="">'; }, function (e) { say(e.message, "error"); });
-    });
-    $("my-photo").addEventListener("change", function () {
+      crop(f, 360, true).then(function (d) { newPhoto = d; $("new-prev").innerHTML = '<img src="' + d + '" alt="">'; }, function (e) { say(e.message, "error"); });
+    }); });
+    each("[data-myphoto]", function (inp) { inp.addEventListener("change", function () {
       var f = this.files && this.files[0]; this.value = ""; if (!f) return;
-      shrink(f, 360, 0.8).then(function (d) { return rpc("rpc_set_photo", { p_token: st.token, p_photo: d }).then(function (r) { if (!r.ok) throw new Error(r.error); st.photo = d; render(); say("บันทึกรูปแล้ว", "ok"); }); }, function (e) { throw e; }).catch(function (e) { say(e.message, "error"); });
-    });
+      crop(f, 360, true).then(function (d) { return rpc("rpc_set_photo", { p_token: st.token, p_photo: d }).then(function (r) { if (!r.ok) throw new Error(r.error); st.photo = d; render(); say("บันทึกรูปแล้ว", "ok"); }); }, function (e) { throw e; }).catch(function (e) { say(e.message, "error"); });
+    }); });
     $("btn-cancel").addEventListener("click", function () { reset(); say("ยกเลิกแล้ว", "ok"); });
     $("btn-confirm").addEventListener("click", function () {
       var btn = this; btn.disabled = true;
@@ -356,7 +407,7 @@
   var MENU = [
     ["", "home", "ภาพรวม", null], ["วัสดุ", null, null, "คลังวัสดุ"], ["materials", "box", "วัสดุ", null],
     ["ยืม-คืน", null, null, "ยืม-คืน"], ["staff", "return", "รับคืนของ", null], ["loans", "list", "รายการยืม", null],
-    ["ผู้ใช้", null, null, "ผู้ใช้และข้อมูล"], ["users", "users", "ผู้ใช้", null]
+    ["ผู้ใช้", null, null, "ผู้ใช้และข้อมูล"], ["users", "users", "ผู้ใช้", null], ["history", "clock", "ประวัติ", null]
   ];
   function adminPage(page) {
     var adm = getAdmin();
@@ -383,7 +434,8 @@
       P.innerHTML = '<div class="empty">กำลังโหลด…</div>';
       var need = [get("materials?select=*&order=code"), get("loans?select=*,loan_items(*)&order=borrowed_at.desc&limit=300")];
       need.push(rpc("admin_list_students", {}, true));
-      Promise.all(need).then(function (r) { data.mats = r[0]; data.loans = r[1]; if (r[2]) students = r[2]; draw(); }, fail);
+      if (page === "history") need.push(get("audit_log?select=*&order=at.desc&limit=300"));
+      Promise.all(need).then(function (r) { data.mats = r[0]; data.loans = r[1]; if (r[2]) students = r[2]; data.audit = r[3] || []; draw(); }, fail);
     }
     function isLate(l) { return l.status === "open" && new Date(l.due_at).getTime() < Date.now(); }
     function stat(label, v, tone, icon) { return '<div class="stat ' + (tone || "") + '"><span class="stat-ico">' + ico(icon) + '</span><div><div class="stat-v">' + v + '</div><div class="stat-l">' + label + "</div></div></div>"; }
@@ -441,12 +493,40 @@
               (r.loan_items || []).map(function (i) { return '<div class="itemcell">' + pic((mm[i.material_code] || {}).image, i.material_name) + "<span>" + esc(i.material_name) + " × " + i.qty + (i.condition && i.condition !== "ปกติ" ? " (" + esc(i.condition) + ")" : "") + (i.return_note ? '<div class="note">' + esc(i.return_note) + "</div>" : "") + "</span></div>"; }).join("") + (r.returned_at ? '<div class="note" style="margin-top:6px"><strong>คืน ' + esc(fmt(r.returned_at)) + "</strong></div>" : "") +
               "</td><td>" + esc(fmt(r.borrowed_at)) + "</td><td>" + esc(fmtDate(r.due_at)) + (isLate(r) ? ' <span class="pill bad">เกินกำหนด</span>' : "") + '</td><td><span class="pill ' + (r.status === "open" ? "info" : "ok") + '">' + (r.status === "open" ? "กำลังยืม" : "คืนครบแล้ว") + "</span></td></tr>";
           }).join("") || '<tr><td colspan="6" class="note">ยังไม่มีรายการยืม</td></tr>') + '</tbody></table></div><p class="note">แสดง 300 รายการล่าสุด</p>';
+      } else if (page === "history") {
+        var KINDS = { borrow: "loan", "return": "loan", register: "user", set_pin: "user", reset_pin: "user", student_photo: "user", add_material: "stock", update_material: "stock", delete_material: "stock", material_image: "stock" };
+        var who = function (a) { return sm[a.actor] ? esc(sm[a.actor].name) : '<span class="pill info">ผู้ดูแล</span> ' + esc(a.actor && a.actor.indexOf("@") > 0 ? a.actor : ""); };
+        var txt = function (a) {
+          var d = a.detail || "", i = d.indexOf(": "), nm = function (c) { return sm[c] ? esc(sm[c].name) + " (" + esc(c) + ")" : esc(c); };
+          switch (a.action) {
+            case "borrow": return who(a) + " ยืมของ <code>" + esc(i > 0 ? d.slice(0, i) : d) + "</code>" + (i > 0 ? '<div class="note">' + esc(d.slice(i + 2)) + "</div>" : "");
+            case "return": return who(a) + " รับคืนรายการ <code>" + esc(d) + "</code>";
+            case "register": return who(a) + " สมัครใช้งานครั้งแรก";
+            case "set_pin": return who(a) + " ตั้ง PIN ใหม่";
+            case "reset_pin": return who(a) + " รีเซ็ต PIN ของ " + nm(d);
+            case "student_photo": return who(a) + " เปลี่ยนรูปของ " + nm(d);
+            case "add_material": return who(a) + " เพิ่มวัสดุ <strong>" + esc(d) + "</strong>";
+            case "update_material": return who(a) + " แก้ไขวัสดุ <strong>" + esc(d) + "</strong>";
+            case "delete_material": return who(a) + " ลบวัสดุ <strong>" + esc(d) + "</strong>";
+            case "material_image": return who(a) + " เปลี่ยนรูปวัสดุ <code>" + esc(d) + "</code>";
+            default: return who(a) + " " + esc(a.action) + " " + esc(d);
+          }
+        };
+        var au = (data.audit || []).filter(function (a) { return !status || KINDS[a.action] === status; }), lastDay = "", rowsH = "";
+        au.forEach(function (a) {
+          var day = new Date(a.at).toLocaleDateString("th-TH", { dateStyle: "full" });
+          if (day !== lastDay) { rowsH += '<h3 style="margin:18px 0 4px">' + esc(day) + "</h3>"; lastDay = day; }
+          rowsH += '<div class="feed"><span class="feed-dot ' + (a.action === "borrow" ? "borrowed" : a.action === "return" ? "returned" : "other") + '"></span><div>' + txt(a) + '</div><span class="note">' + esc(new Date(a.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })) + " น.</span></div>";
+        });
+        h = fl() + '<div class="pagehead"><div><h1>ประวัติการใช้งาน</h1><p class="sub">ใครยืม ใครคืน และผู้ดูแลเพิ่ม/แก้ไข/ลบอะไรไปบ้าง (300 รายการล่าสุด)</p></div></div>' +
+          '<form id="hf" class="filters"><select id="hs"><option value="">ทั้งหมด</option><option value="loan"' + (status === "loan" ? " selected" : "") + '>ยืม-คืน</option><option value="stock"' + (status === "stock" ? " selected" : "") + '>วัสดุ (เพิ่ม/แก้ไข/ลบ/รูป)</option><option value="user"' + (status === "user" ? " selected" : "") + '>ผู้ใช้ (สมัคร/PIN/รูป)</option></select><button class="btn" type="submit">กรอง</button></form>' +
+          '<section class="card">' + (rowsH || '<div class="empty"><strong>ยังไม่มีประวัติ</strong></div>') + "</section>";
       } else if (page === "users") {
         var us = (students || []).filter(function (s) { return !q || (s.code + " " + s.name + " " + (s.grp || "")).toLowerCase().indexOf(q.toLowerCase()) >= 0; });
         h = fl() + "<h1>ผู้ใช้</h1><p class=\"note\">นักศึกษาสมัครเองได้ที่หน้ายืมของ (สแกนบัตรครั้งแรก) ผู้ดูแลรีเซ็ต PIN ให้ได้ ดู PIN ไม่ได้</p>" +
           '<form id="uf" class="filters"><input id="uq" value="' + esc(q) + '" placeholder="ค้นหาชื่อ รหัส ห้อง" maxlength="100"><button class="btn" type="submit">ค้นหา</button></form>' +
           '<div class="tablewrap"><table class="tbl"><thead><tr><th>รูป</th><th>ชื่อ</th><th>รหัส</th><th>ห้อง/กลุ่ม</th><th>PIN</th><th></th></tr></thead><tbody>' +
-          (us.map(function (s) { return '<tr><td class="thumbcell">' + pic(s.photo, s.name) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.code) + "</td><td>" + esc(s.grp || "") + "</td><td>" + (s.locked ? '<span class="pill bad">ถูกล็อก</span>' : s.pin_set ? "ตั้งแล้ว" : "ยังไม่ตั้ง") + '</td><td><label class="btn sm">' + (s.photo ? "เปลี่ยนรูป" : "เพิ่มรูป") + '<input type="file" accept="image/*" capture="user" data-sphoto="' + esc(s.code) + '" hidden></label> <button class="btn sm" data-reset="' + esc(s.code) + '" type="button">รีเซ็ต PIN</button></td></tr>'; }).join("") || '<tr><td colspan="6" class="note">ยังไม่มีผู้ใช้</td></tr>') + "</tbody></table></div>";
+          (us.map(function (s) { return '<tr><td class="thumbcell">' + pic(s.photo, s.name) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.code) + "</td><td>" + esc(s.grp || "") + "</td><td>" + (s.locked ? '<span class="pill bad">ถูกล็อก</span>' : s.pin_set ? "ตั้งแล้ว" : "ยังไม่ตั้ง") + '</td><td><label class="btn sm">' + (s.photo ? "เปลี่ยนรูป" : "เพิ่มรูป") + '<input type="file" accept="image/*" data-sphoto="' + esc(s.code) + '" hidden></label> <button class="btn sm" data-reset="' + esc(s.code) + '" type="button">รีเซ็ต PIN</button></td></tr>'; }).join("") || '<tr><td colspan="6" class="note">ยังไม่มีผู้ใช้</td></tr>') + "</tbody></table></div>";
       }
       P.innerHTML = h; bind();
     }
@@ -467,14 +547,15 @@
         e.preventDefault();
         var file = $("mimg").files && $("mimg").files[0];
         var go = function (img) { run(rpc("admin_add_material", { p_name: $("mn").value, p_qty: +$("mq").value, p_category: $("mc").value, p_image: img }, true), "เพิ่มวัสดุแล้ว"); };
-        if (file) shrink(file, 640, 0.8).then(go, function (er) { flash = er.message; flashKind = "error"; draw(); }); else go(null);
+        if (file) crop(file, 640, false).then(go, function (er) { flash = er.message; flashKind = "error"; draw(); }); else go(null);
       };
-      each("[data-mimg]", function (inp) { inp.onchange = function () { var fl2 = inp.files[0]; if (!fl2) return; shrink(fl2, 640, 0.8).then(function (d) { run(rpc("admin_set_material_image", { p_code: inp.dataset.mimg, p_image: d }, true), "บันทึกรูปวัสดุแล้ว"); }, function (er) { flash = er.message; flashKind = "error"; draw(); }); }; });
-      each("[data-sphoto]", function (inp) { inp.onchange = function () { var fl2 = inp.files[0]; if (!fl2) return; shrink(fl2, 360, 0.8).then(function (d) { run(rpc("admin_set_student_photo", { p_code: inp.dataset.sphoto, p_photo: d }, true), "บันทึกรูปแล้ว"); }, function (er) { flash = er.message; flashKind = "error"; draw(); }); }; });
+      each("[data-mimg]", function (inp) { inp.onchange = function () { var fl2 = inp.files[0]; if (!fl2) return; crop(fl2, 640, false).then(function (d) { run(rpc("admin_set_material_image", { p_code: inp.dataset.mimg, p_image: d }, true), "บันทึกรูปวัสดุแล้ว"); }, function (er) { flash = er.message; flashKind = "error"; draw(); }); }; });
+      each("[data-sphoto]", function (inp) { inp.onchange = function () { var fl2 = inp.files[0]; if (!fl2) return; crop(fl2, 360, true).then(function (d) { run(rpc("admin_set_student_photo", { p_code: inp.dataset.sphoto, p_photo: d }, true), "บันทึกรูปแล้ว"); }, function (er) { flash = er.message; flashKind = "error"; draw(); }); }; });
       if ((f = $("mf"))) f.onsubmit = function (e) { e.preventDefault(); q = $("mq2").value; draw(); };
       if ((f = $("sf"))) f.onsubmit = function (e) { e.preventDefault(); q = $("sq").value; draw(); };
       if ((f = $("sclr"))) f.onclick = function () { q = ""; draw(); };
       if ((f = $("uf"))) f.onsubmit = function (e) { e.preventDefault(); q = $("uq").value; draw(); };
+      if ((f = $("hf"))) f.onsubmit = function (e) { e.preventDefault(); status = $("hs").value; draw(); };
       if ((f = $("lf2"))) f.onsubmit = function (e) { e.preventDefault(); status = $("ls").value; draw(); };
       if ((f = $("selall"))) f.onchange = function () { each(".pick", function (c) { c.checked = f.checked; }); };
       if ((f = $("printbc"))) f.onclick = function () {
