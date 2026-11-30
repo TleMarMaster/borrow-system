@@ -285,3 +285,45 @@ video.cam { display: block; width: 100%; height: 46vh; max-height: 420px; object
 .crop-view canvas { display: block; cursor: grab; }
 .crop-l { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 8px 0; }
 .crop-l input { flex: 1; }
+
+/* ---- แอนิเมชันให้ลื่นไหล ---- */
+:root { --ease: cubic-bezier(.22, .8, .3, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes zoomin { from { opacity: 0; transform: scale(.94) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes popin { 0% { opacity: 0; transform: translateX(-12px) scale(.98); background: #d9f3e3; } 100% { opacity: 1; transform: none; background: transparent; } }
+@keyframes swap { 0% { transform: scale(.6) rotate(-8deg); opacity: .2; } 60% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }
+
+.btn, .choice, .side-nav a, .icon-btn, .stat, .card, .panel, input, select, .pill { transition: transform .15s var(--ease), box-shadow .2s var(--ease), background-color .15s, border-color .15s, color .15s, opacity .2s; }
+.btn:hover:not([disabled]) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(19, 35, 47, .12); }
+.btn:active:not([disabled]) { transform: scale(.96); box-shadow: none; }
+.choice:hover, .stat:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(19, 35, 47, .12); }
+.side-nav a:hover { transform: translateX(3px); }
+.side-nav a:active, .icon-btn:active { transform: scale(.97); }
+input:focus, select:focus { box-shadow: 0 0 0 3px rgba(11, 100, 168, .18); }
+.tbl tbody tr { transition: background-color .15s; }
+.tbl tbody tr:hover { background: rgba(11, 100, 168, .045); }
+
+.view-in { animation: rise .32s var(--ease) backwards; }
+.bw-body .bw-top, .auth { animation: fade .4s var(--ease) backwards; }
+.auth-form form { animation: rise .45s var(--ease) .08s backwards; }
+.auth-brand { animation: fade .6s var(--ease) backwards; }
+.page-in { animation: fade .2s var(--ease) backwards; }
+.page-in > * { animation: rise .38s var(--ease) backwards; }
+.page-in > *:nth-child(2) { animation-delay: .04s; } .page-in > *:nth-child(3) { animation-delay: .08s; }
+.page-in > *:nth-child(4) { animation-delay: .12s; } .page-in > *:nth-child(5) { animation-delay: .16s; } .page-in > *:nth-child(n+6) { animation-delay: .2s; }
+.stats .stat { animation: rise .45s var(--ease) backwards; }
+.stats .stat:nth-child(2) { animation-delay: .05s; } .stats .stat:nth-child(3) { animation-delay: .1s; } .stats .stat:nth-child(4) { animation-delay: .15s; } .stats .stat:nth-child(5) { animation-delay: .2s; } .stats .stat:nth-child(6) { animation-delay: .25s; }
+.bar i { transition: width .7s var(--ease); }
+.flash { animation: drop .28s var(--ease) backwards; }
+.crop-ov { animation: fade .2s var(--ease) backwards; }
+.crop-box { animation: zoomin .28s var(--ease) backwards; }
+.cart li.pop-in { animation: popin .45s var(--ease) backwards; }
+.who-card .avatar.swap, .avatar.swap { animation: swap .45s var(--ease) backwards; }
+.selfie { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.done-ico { animation: zoomin .5s var(--ease) backwards; }
+.done h1, .done .kv { animation: rise .5s var(--ease) .12s backwards; }
+.bw-bar { transition: transform .25s var(--ease); }
+.side-scrim { transition: opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .view-in, .page-in, .page-in > *, .stats .stat { animation: none !important; } }

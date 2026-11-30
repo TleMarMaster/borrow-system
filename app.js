@@ -179,7 +179,7 @@
       '<button class="btn primary big wide" type="submit">สมัครและเริ่มยืม</button><p class="note center">รหัสนักศึกษาใช้ค่าจากบาร์โค้ดบนบัตรที่สแกน แก้ไม่ได้ เจ้าหน้าที่ดู PIN ของคุณไม่ได้</p></form></section>' +
 
       '<section id="view-cart" hidden><div class="who-card"><div class="avatar lg" id="who-av" aria-hidden="true"></div><div><strong id="who-name"></strong><div class="note" id="who-sub"></div></div><button type="button" class="btn" id="btn-cancel">ไม่ใช่ฉัน</button></div>' +
-      '<p id="selfie-row" hidden><label class="btn sm">ถ่ายรูปของฉัน<input data-myphoto type="file" accept="image/*" capture="user" hidden></label> <label class="btn sm">เลือกรูปจากเครื่อง<input data-myphoto type="file" accept="image/*" hidden></label></p>' +
+      '<p id="selfie-row" class="selfie"><span class="note" id="selfie-t"></span> <label class="btn sm">ถ่ายรูปใหม่<input data-myphoto type="file" accept="image/*" capture="user" hidden></label> <label class="btn sm">เลือกรูปจากเครื่อง<input data-myphoto type="file" accept="image/*" hidden></label></p>' +
       '<div class="panel"><h2>สแกนของที่จะยืม</h2><p class="note">สแกนซ้ำเพื่อเพิ่มจำนวน</p>' +
       '<div class="vf" id="vf-item" hidden><video class="cam" id="cam-item" playsinline muted></video><div class="vf-frame"><i></i></div><p class="vf-hint">เล็งบาร์โค้ดที่ติดบนของ</p></div>' +
       '<button type="button" class="btn primary big camera-btn" data-camera>เปิดกล้องสแกนของ</button>' +
@@ -195,7 +195,7 @@
 
     var views = { card: $("view-card"), pin: $("view-pin"), reg: $("view-reg"), nw: $("view-new"), cart: $("view-cart"), done: $("view-done") };
     var st = { active: false, token: "", name: "", code: "", cart: [], pre: null, photo: null }, newPhoto = null;
-    var cameraOn = false, lastCode = "", lastSeen = 0, busy = false, doneTimer = null, msgTimer = null, current = "", alive = true, audio = null;
+    var justAdded = "", cameraOn = false, lastCode = "", lastSeen = 0, busy = false, doneTimer = null, msgTimer = null, current = "", alive = true, audio = null;
     cleanup = function () { alive = false; clearTimeout(doneTimer); clearTimeout(msgTimer); };
 
     function total() { return st.cart.reduce(function (a, c) { return a + c.qty; }, 0); }
@@ -203,6 +203,7 @@
       Object.keys(views).forEach(function (k) { views[k].hidden = k !== name; });
       document.body.dataset.step = (name === "card" || name === "pin" || name === "reg" || name === "nw") ? "1" : name === "cart" ? "2" : "4";
       if (name !== current) stopCamera();
+      if (name !== current && views[name]) { views[name].classList.remove("view-in"); void views[name].offsetWidth; views[name].classList.add("view-in"); }
       current = name;
       if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) { var el = st.active ? $("code-item") : $("code-card"); if (el && !views.done.hidden === false) el.focus(); }
     }
@@ -246,10 +247,10 @@
         }
         show("card"); return;
       }
-      $("who-name").textContent = st.name; $("who-sub").textContent = st.code; $("who-av").innerHTML = avatar(st.photo, st.name); $("selfie-row").hidden = !!st.photo;
+      $("who-name").textContent = st.name; $("who-sub").textContent = st.code; $("who-av").innerHTML = avatar(st.photo, st.name); $("selfie-t").textContent = st.photo ? "รูปของฉัน:" : "ยังไม่มีรูป เพิ่มรูปของฉัน:";
       var body = $("cart-body"); body.innerHTML = "";
       st.cart.forEach(function (it, i) {
-        var li = document.createElement("li");
+        var li = document.createElement("li"); if (it.code === justAdded) li.className = "pop-in";
         li.innerHTML = ph(it.name, false, it.image) + '<div class="cart-n"><strong>' + esc(it.name) + "</strong><code>" + esc(it.code) + '</code></div><div class="cart-q">' +
           '<button type="button" class="btn sm" data-q="' + i + '" data-d="-1" title="ลดจำนวน" aria-label="ลดจำนวน">−</button><span class="qty">' + it.qty + '</span>' +
           '<button type="button" class="btn sm" data-q="' + i + '" data-d="1" title="เพิ่มจำนวน" aria-label="เพิ่มจำนวน">+</button>' +
@@ -280,7 +281,7 @@
           var ex = st.cart.filter(function (x) { return x.code === r.code; })[0];
           if (ex) { if (ex.qty >= r.avail) { beep(false); say("“" + r.name + "” เหลือว่างแค่ " + r.avail + " ชิ้น", "error"); return; } ex.qty++; ex.avail = r.avail; }
           else st.cart.push({ code: r.code, name: r.name, avail: r.avail, qty: 1, image: r.image });
-          beep(true); render(); showLast(r.name, r.image);
+          beep(true); justAdded = r.code; render(); justAdded = ""; showLast(r.name, r.image);
         });
       }
       p.catch(function (e) { say(e.message, "error"); }).then(function () { busy = false; });
@@ -361,7 +362,7 @@
     }); });
     each("[data-myphoto]", function (inp) { inp.addEventListener("change", function () {
       var f = this.files && this.files[0]; this.value = ""; if (!f) return;
-      crop(f, 360, true).then(function (d) { return rpc("rpc_set_photo", { p_token: st.token, p_photo: d }).then(function (r) { if (!r.ok) throw new Error(r.error); st.photo = d; render(); say("บันทึกรูปแล้ว", "ok"); }); }, function (e) { throw e; }).catch(function (e) { say(e.message, "error"); });
+      crop(f, 360, true).then(function (d) { return rpc("rpc_set_photo", { p_token: st.token, p_photo: d }).then(function (r) { if (!r.ok) throw new Error(r.error); st.photo = d; render(); say("บันทึกรูปแล้ว", "ok"); $("who-av").classList.remove("swap"); void $("who-av").offsetWidth; $("who-av").classList.add("swap"); }); }, function (e) { throw e; }).catch(function (e) { say(e.message, "error"); });
     }); });
     $("btn-cancel").addEventListener("click", function () { reset(); say("ยกเลิกแล้ว", "ok"); });
     $("btn-confirm").addEventListener("click", function () {
@@ -528,7 +529,7 @@
           '<div class="tablewrap"><table class="tbl"><thead><tr><th>รูป</th><th>ชื่อ</th><th>รหัส</th><th>ห้อง/กลุ่ม</th><th>PIN</th><th></th></tr></thead><tbody>' +
           (us.map(function (s) { return '<tr><td class="thumbcell">' + pic(s.photo, s.name) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.code) + "</td><td>" + esc(s.grp || "") + "</td><td>" + (s.locked ? '<span class="pill bad">ถูกล็อก</span>' : s.pin_set ? "ตั้งแล้ว" : "ยังไม่ตั้ง") + '</td><td><label class="btn sm">' + (s.photo ? "เปลี่ยนรูป" : "เพิ่มรูป") + '<input type="file" accept="image/*" data-sphoto="' + esc(s.code) + '" hidden></label> <button class="btn sm" data-reset="' + esc(s.code) + '" type="button">รีเซ็ต PIN</button></td></tr>'; }).join("") || '<tr><td colspan="6" class="note">ยังไม่มีผู้ใช้</td></tr>') + "</tbody></table></div>";
       }
-      P.innerHTML = h; bind();
+      P.innerHTML = h; P.classList.remove("page-in"); void P.offsetWidth; P.classList.add("page-in"); bind();
     }
 
     function editForm(code) {
