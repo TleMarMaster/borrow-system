@@ -327,3 +327,47 @@ input:focus, select:focus { box-shadow: 0 0 0 3px rgba(11, 100, 168, .18); }
 .bw-bar { transition: transform .25s var(--ease); }
 .side-scrim { transition: opacity .2s; }
 @media (prefers-reduced-motion: reduce) { .view-in, .page-in, .page-in > *, .stats .stat { animation: none !important; } }
+
+/* =====================================================================
+   พื้นหลังส่วนตัว + กระจกฝ้า (ทำงานเมื่อผู้ใช้ตั้งรูปพื้นหลังเท่านั้น ถ้าไม่ตั้งหน้าตาเหมือนเดิมทุกอย่าง)
+   ตัวแปร: --g ความทึบการ์ด, --gt ตาราง/ช่องกรอก (ทึบกว่าเพื่อให้อ่านง่าย), --gb ปุ่ม, --gp พื้นหน้าแอดมิน, --gd แถบมืด, --blur ความเบลอ
+   ===================================================================== */
+#bgl { position: fixed; inset: 0; z-index: -1; background: center / cover no-repeat; pointer-events: none; }
+html.has-bg { background: #0f1c26; }
+html.has-bg body { background: transparent !important; }
+.crop-ov { align-items: flex-start; } .crop-box { margin: auto; }
+html.has-bg :is(.panel, .card, .who-card, .stat, .done, .empty, .tp-card, .last, .manual, .hero, .selfie, .bw-steps li, p.note.center, .linkrow) {
+  background: rgba(255, 255, 255, var(--g)); border-color: rgba(255, 255, 255, .5);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3) brightness(1.1); backdrop-filter: blur(var(--blur)) saturate(1.3) brightness(1.1); }
+html.has-bg :is(.hero, .manual, .selfie, p.note.center, .linkrow) { border-radius: var(--r); padding: 10px 14px; }
+html.has-bg .bw-steps li { padding: 8px 10px; border-radius: 10px; border-bottom-width: 3px; }
+html.has-bg :is(.tablewrap, .card .tbl, .filters input, .filters select, input[type=text], input[type=password], input[type=number], input[type=email], input:not([type]), select, textarea) {
+  background: rgba(255, 255, 255, var(--gt)); }
+html.has-bg .tablewrap { border-color: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
+html.has-bg .bw-top, html.has-bg .mbar { background: rgba(15, 28, 38, var(--gd)); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
+html.has-bg .side { background: rgba(15, 28, 38, var(--gd)); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
+html.has-bg .bw-bar { background: rgba(255, 255, 255, var(--gt)); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
+html.has-bg .page { background: rgba(255, 255, 255, var(--gp)); -webkit-backdrop-filter: blur(calc(var(--blur) * .6)); backdrop-filter: blur(calc(var(--blur) * .6)); margin: 14px; border-radius: 18px; min-height: calc(100vh - 28px); }
+/* ปุ่มทั่วไป ปุ่มกล้อง/ถ่ายรูป จางลงเป็นกระจก ส่วนปุ่มหลัก (ยืนยัน/บันทึก) ยังทึบเด่นชัด */
+html.has-bg .btn:not(.primary):not(.del) { background: rgba(255, 255, 255, var(--gb)); border-color: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
+html.has-bg .btn.primary.camera-btn { background: rgba(11, 99, 168, var(--gb)); border-color: rgba(255, 255, 255, .5); text-shadow: 0 1px 2px rgba(0, 0, 0, .35); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
+html.has-bg .tbl th { background: rgba(233, 238, 243, .7); }
+html.has-bg .tbl tr.off td { opacity: .6; }
+.tbl tr.off td { opacity: .6; }
+.acts { white-space: nowrap; } .acts .btn { margin: 2px 2px 2px 0; }
+.btn.del { color: var(--err); border-color: #e3b5b2; }
+.steps { padding-left: 20px; margin: 6px 0 12px; } .steps li { margin: 3px 0; }
+textarea { font: inherit; padding: 10px 12px; border: 1px solid #c3ccd6; border-radius: var(--r-s); }
+details.card > summary { cursor: pointer; }
+/* ธีมของฉัน */
+.tp-box { max-width: 480px; }
+.tp-prev { height: 170px; border-radius: 12px; background: linear-gradient(135deg, #274c63, #0f1c26) center / cover no-repeat; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; overflow: hidden; }
+.tp-prev.none::after { content: "พื้นหลังมาตรฐาน"; position: absolute; color: rgba(255, 255, 255, .5); font-size: 13px; margin-top: 130px; }
+.tp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, var(--g, .7)); -webkit-backdrop-filter: blur(var(--blur, 8px)) brightness(1.1); backdrop-filter: blur(var(--blur, 8px)) brightness(1.1); }
+.tp-prev .tp-card { background: rgba(255, 255, 255, var(--g, .7)); }
+.tp-row { margin-bottom: 4px; } .tp-row .btn { margin: 2px 4px 2px 0; }
+.tp .crop-l b { min-width: 48px; font-weight: 600; color: var(--ink-2); }
+@media (max-width: 900px) { html.has-bg .page { margin: 8px; min-height: 0; } }
+/* กล่องโต้ตอบสีขาว (ตัดรูป/ธีมของฉัน) ให้ปุ่มและช่องกรอกทึบ อ่านง่ายเสมอ แม้ผู้ใช้ตั้งพื้นหลัง */
+html.has-bg .crop-box .btn:not(.primary):not(.del) { background: #fff; border-color: #b6c1cd; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.has-bg .crop-box :is(select, input[type=text]) { background: #fff; }
